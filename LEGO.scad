@@ -966,10 +966,10 @@ module block(
 
     module textplate_base() {
         // Text-shaped plate with studs
-        // width and length define the size of EACH LETTER (not the whole word)
+        // width defines the letter height in studs
+        // Actual text width is determined by font and string
         
-        // Calculate letter size: width (vertical) defines the letter height
-        // Target: width in studs should equal actual letter height in studs
+        // Calculate letter size: width defines the letter height
         // Letter height in mm = width * stud_spacing (8mm)
         letter_height = real_width * stud_spacing;
         

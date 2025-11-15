@@ -25,7 +25,7 @@ The `block` module is most basic module, able to generate most basic parts.
 | `width` | int| Width of the block in studs|
 | `length` | int| Length of the block in studs. The longest dimension between length and width is automatically re-mapped to length |
 | `height` | $\left[\frac{1}{3}-\infty\right]$| Height of the block. A ratio of "1" is a standard LEGO brick height; a ratio of `1/3` is a standard LEGO plate height; `1/2` is a standard DUPLO plate. |
-| `type` | `brick`, `tile`, `wing`, `slope`, `curve`, `baseplate`, `round` | What type of block should this be|
+| `type` | `brick`, `tile`, `wing`, `slope`, `curve`, `baseplate`, `round`, `textplate` | What type of block should this be|
 | `brand` | `lego`, `duplo` | What brand of block should this be|
 | `stud_type` | `solid`, `hollow` | What stud type do you want? Hollow studs allow rods to be pushed into the stud.|
 | `block_bottom_type` | `open`, `closed` | Open blocks are the standard, closed bottom blocks can be used for stacking composite shapes.|
@@ -48,6 +48,8 @@ The `block` module is most basic module, able to generate most basic parts.
 | `roadway_invert` | `true`, `false` | Should the road be inverted? Useful for minifigure display with one row of studs on the middle. |
 | `round_radius` | int | How many studs should be rounded at the corners?|
 | `round_stud_notches` | `yes`, `no` | Should the rounded edges be notched to accept studs below?|
+| `textplate_text` | string | The text to display on the textplate (only for `type="textplate"`)|
+| `textplate_font` | string | Font for the textplate text (e.g., `"Liberation Sans:style=Bold"`, `"Arial:style=Bold"`) |
 | `dual_sided` | `yes`, `no` | SNOT means Studs Not On Top -- bricks with alternative stud configurations. Put studs on the top and bottom? |
 | `dual_bottom` | `yes`, `no` | Instead of both sides having studs, both sides can have no studs.|
 | `use_reinforcement` | `yes`, `no` | Should extra reinforcement be included to make printing on an FDM printer easier? Ignored for tiles, since they're printed upside-down and don't need the reinforcement. Recommended for block heights less than 1 or for Duplo bricks. |
@@ -127,6 +129,30 @@ block(
 <td>
 
 ![1x2 rounded plate](example-images/1x2-rounded-plate.png)
+
+</td>
+</tr>
+<tr>
+<td>
+
+### Text-Shaped Plate (Textplate)
+
+```javascript
+use <LEGO.scad>;
+
+block(
+    type="textplate",
+    width=20,    // Letter height in studs
+    height=1/3,  // Standard plate height
+    textplate_text="B",
+    textplate_font="Liberation Sans:style=Bold"
+);
+```
+
+</td>
+<td>
+
+A LEGO-compatible plate in the shape of custom text with studs on top. The `width` parameter defines the letter height in studs. The actual width is determined automatically by the font and text string. Studs are placed where they fit within the text boundary. **Recommended:** Use 5-20 studs height for best results. Bold fonts work better than thin fonts. Some partial studs at edges are normal and match real LEGO textplates.
 
 </td>
 </tr>
