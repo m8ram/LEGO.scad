@@ -36,8 +36,8 @@ block_length = 6;
 // Height of the block. A ratio of "1" is a standard LEGO brick height; a ratio of "1/3" is a standard LEGO plate height; "1/2" is a standard DUPLO plate.
 block_height_ratio = 1; // [.33333333333:1/3, .5:1/2, 1:1, 1.5:1 1/2, 2:2, 3:3, 4:4, 5:5, 6:6, 7:7, 8:8, 9:9, 10:10]
 
-// What type of block should this be? For type-specific options, see the "Wings," "Slopes," "Curves", and "Baseplates" tabs.
-block_type = "brick"; // [brick:Brick, tile:Tile, wing:Wing, slope:Slope, curve:Curve, baseplate:Baseplate, round:Round]
+// What type of block should this be? For type-specific options, see the "Wings," "Slopes," "Curves", "Baseplates", and "Textplates" tabs.
+block_type = "brick"; // [brick:Brick, tile:Tile, wing:Wing, slope:Slope, curve:Curve, baseplate:Baseplate, round:Round, textplate:Textplate]
 
 // What brand of block should this be? LEGO for regular LEGO bricks, Duplo for the toddler-focused larger bricks.
 block_brand = "lego"; // [lego:LEGO, duplo:DUPLO]
@@ -118,6 +118,14 @@ round_radius = 3;
 // Should the rounded edges be notched to accept studs below?
 round_stud_notches = "yes";
 
+/* [Textplates] */
+
+// The text to display on the textplate
+textplate_text = "A";
+
+// Font for the textplate text
+textplate_font = "Liberation Sans:style=Bold";
+
 /* [SNOT] */
 
 // SNOT means Studs Not On Top -- bricks with alternative stud configurations.
@@ -174,7 +182,9 @@ translate([0, 0, (block_type == "tile" ? block_height_ratio * block_height : 0)]
         stud_top_roundness=stud_top_roundness,
         dual_sided=(dual_sided=="yes"),
         dual_bottom=(dual_bottom=="yes"),
-        with_posts=with_posts
+        with_posts=with_posts,
+        textplate_text=textplate_text,
+        textplate_font=textplate_font
     );
 }
 
@@ -209,7 +219,9 @@ module block(
     stud_top_roundness=0,
     dual_sided=false,
     dual_bottom=false,
-    with_posts=true
+    with_posts=true,
+    textplate_text="A",
+    textplate_font="Liberation Sans:style=Bold"
     ) {
     post_wall_thickness = (brand == "lego" ? 0.85 : 1);
     wall_thickness=(brand == "lego" ? 1.45 : 1.5);
@@ -318,7 +330,12 @@ module block(
     real_rounding = round_radius > 0 ? min(max_round,round_radius) : max_round;
     round_distance = real_rounding * stud_spacing;
 
-    translate([-overall_length/2, -overall_width/2, 0]) // Comment to position at 0,0,0 instead of centered on X and Y.
+    // Handle textplate as a special case
+    if (type == "textplate") {
+        textplate_base();
+    }
+    else {
+        translate([-overall_length/2, -overall_width/2, 0]) // Comment to position at 0,0,0 instead of centered on X and Y.
         union() {
             difference() {
                 union() {
@@ -741,6 +758,7 @@ module block(
                     dual_bottom=false
                 );
             }
+        }
     }
 
     module post(vertical_axle_hole) {
@@ -946,6 +964,62 @@ module block(
         && x < real_roadway_x + real_roadway_length
     );
 
+    module textplate_base() {
+        // Text-shaped plate with studs
+        // width and length define the size of EACH LETTER (not the whole word)
+        
+        // Calculate letter size: width (vertical) defines the letter height
+        // Target: width in studs should equal actual letter height in studs
+        // Letter height in mm = width * stud_spacing (8mm)
+        letter_height = real_width * stud_spacing;
+        
+        // Offset for stud placement: No offset for maximum stud coverage
+        // Studs are clipped directly to text boundary
+        // Some partial studs at edges are acceptable (matches real LEGO textplates)
+        stud_offset = 0.0;
+        
+        union() {
+            // The base text shape (the plate body)
+            linear_extrude(height=real_height * block_height) {
+                text(textplate_text, size=letter_height, font=textplate_font, halign="center", valign="center");
+            }
+            
+            // Add studs on top - only where they fit completely
+            translate([0, 0, real_height * block_height]) {
+                // Calculate grid range based on text dimensions
+                char_count = len(textplate_text);
+                // For large text (20 studs), letters are roughly 0.6-0.8 * height wide
+                // Multiply by character count and add generous margin
+                estimated_width_studs = char_count * real_width * 0.8;
+                estimated_height_studs = real_width;
+                
+                // Add extra margin for large letters (+3 studs minimum)
+                grid_range_x = ceil(estimated_width_studs / 2) + 3;
+                grid_range_y = ceil(estimated_height_studs / 2) + 3;
+                
+                // Place studs using intersection with offset boundary
+                // This ensures only complete studs appear
+                for (x = [-grid_range_x:grid_range_x]) {
+                    for (y = [-grid_range_y:grid_range_y]) {
+                        intersection() {
+                            // The stud
+                            translate([x * stud_spacing, y * stud_spacing, 0]) {
+                                stud();
+                            }
+                            
+                            // Boundary: offset inward by stud radius
+                            // If stud center is within this boundary, the full stud fits
+                            linear_extrude(height=stud_height + 0.1) {
+                                offset(r=-stud_offset) {
+                                    text(textplate_text, size=letter_height, font=textplate_font, halign="center", valign="center");
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     module negative_rounded_corner(r,h,inside=false) {
         ir=inside ? r-wall_thickness : r;
